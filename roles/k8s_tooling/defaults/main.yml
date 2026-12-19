@@ -11,7 +11,7 @@
 # These are set per-host in host_vars/<hostname>.yml, NOT here and NOT in
 # group_vars/all - devops-test and devops-prod manage DIFFERENT clusters
 # (test-cluster vs cluster) which will legitimately run different versions.
-# See host_vars/devops-test.yml for the working example.
+# See host_vars/devops-test/main.yml for the working example.
 
 kubernetes_apt_channel: ""           # e.g. "v1.36"  - REQUIRED per-host, no safe default
 kubectl_version: ""                  # e.g. "1.36.2" (bare semver - apt packaging suffix resolved at runtime)
