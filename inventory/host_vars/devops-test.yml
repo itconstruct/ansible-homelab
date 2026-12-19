@@ -8,3 +8,8 @@ talosctl_version: "1.13.5"
 
 # renovate: datasource=github-releases depName=flux packageName=fluxcd/flux2 extractVersion=^v(?<version>.*)$
 flux_version: "2.9.3"
+
+# Global git identity (precommit_tooling). GitHub's noreply address keeps
+# personal email out of this public repo.
+git_user_name: itconstruct
+git_user_email: 555142+itconstruct@users.noreply.github.com

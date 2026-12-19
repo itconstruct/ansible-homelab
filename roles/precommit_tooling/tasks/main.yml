@@ -1,7 +1,7 @@
 ---
-# Installs git, the GitHub CLI (gh) and pre-commit on a devops host: git and gh
-# for the branch -> PR -> checks -> merge workflow, pre-commit so repos can run
-# secret scanning (gitleaks) before every commit.
+# Installs git (with a global identity), the GitHub CLI (gh) and pre-commit on a
+# devops host: git and gh for the branch -> PR -> checks -> merge workflow,
+# pre-commit so repos can run secret scanning (gitleaks) before every commit.
 #
 # gh comes from GitHub's official apt repo (consistent with the apt-preferred
 # policy). Authentication is NOT automated - run `gh auth login` once per host
@@ -25,6 +25,18 @@
     update_cache: true
     cache_valid_time: 3600
   become: true
+
+- name: Set the global git identity
+  community.general.git_config:
+    scope: global
+    name: "user.{{ item.key }}"
+    value: "{{ item.value }}"
+  loop:
+    - { key: name, value: "{{ git_user_name }}" }
+    - { key: email, value: "{{ git_user_email }}" }
+  loop_control:
+    label: "user.{{ item.key }}"
+  when: item.value | length > 0
 
 # --- GitHub CLI (gh) --------------------------------------------------------
 
