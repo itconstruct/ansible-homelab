@@ -14,3 +14,7 @@ precommit_repos: []
 gh_install: true
 # present = install if missing, latest = upgrade on every run
 gh_state: present
+
+# Global git identity for the connecting user. Left empty, the task is skipped.
+git_user_name: ""
+git_user_email: ""
