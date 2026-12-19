@@ -9,3 +9,7 @@ group_vars/**/secrets.yml
 # (MAC addresses, SSH host key fingerprints, disk/mem layout).
 # Summary findings are captured in ansible-bootstrap.md instead.
 facts-baseline/
+
+# Third-party playbooks fetched at a pinned tag by playbooks/wazuh-fetch.yml,
+# plus the credentials/config the Wazuh roles write inside that clone
+vendor/
