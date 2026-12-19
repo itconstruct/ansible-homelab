@@ -1,0 +1,14 @@
+---
+# playbooks/ssh-hardening.yml
+# Key-only SSH on a new Ubuntu host, as in the guide page devops-ssh-setup.
+# Run after the manual bootstrap: OpenSSH installed, static IP set, and the
+# ansible_automation public key copied into ~/.ssh/authorized_keys.
+#
+# Usage (one host at a time; keep a console or SSH session open as fallback):
+#   ansible-playbook playbooks/ssh-hardening.yml --limit siem-prod --check --diff
+#   ansible-playbook playbooks/ssh-hardening.yml --limit siem-prod
+- name: SSH hardening
+  hosts: all
+  become: true
+  roles:
+    - ssh_hardening

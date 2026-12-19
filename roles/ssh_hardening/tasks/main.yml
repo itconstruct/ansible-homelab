@@ -1,0 +1,56 @@
+---
+# Path: ~/ansible-homelab/roles/ssh_hardening/tasks/main.yml
+# Codifies the guide page devops-ssh-setup, section 4: key-only SSH via a
+# drop-in, cloud-init stopped from turning password login back on, and a
+# check of the settings sshd actually uses rather than the file alone.
+# Sudo stays at the Ubuntu default (password required): nothing to manage.
+- name: Install the sshd hardening drop-in
+  ansible.builtin.copy:
+    src: 10-hardening.conf
+    dest: /etc/ssh/sshd_config.d/10-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
+
+- name: Check whether cloud-init is installed
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg.d
+  register: ssh_hardening_cloud_cfg
+
+- name: Stop cloud-init turning SSH password login back on
+  ansible.builtin.copy:
+    content: "ssh_pwauth: false\n"
+    dest: /etc/cloud/cloud.cfg.d/99-disable-ssh-pwauth.cfg
+    owner: root
+    group: root
+    mode: "0644"
+  when: ssh_hardening_cloud_cfg.stat.isdir | default(false)
+
+- name: Validate the whole sshd configuration
+  ansible.builtin.command: /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Apply the new settings before checking them
+  ansible.builtin.meta: flush_handlers
+
+- name: Read the settings sshd actually uses
+  ansible.builtin.command: /usr/sbin/sshd -T
+  register: ssh_hardening_effective
+  changed_when: false
+  check_mode: false
+
+- name: Check the hardening is in effect (not overridden by another drop-in)
+  ansible.builtin.assert:
+    that:
+      - "'passwordauthentication no' in ssh_hardening_effective.stdout_lines"
+      - "'kbdinteractiveauthentication no' in ssh_hardening_effective.stdout_lines"
+      - "'permitrootlogin no' in ssh_hardening_effective.stdout_lines"
+    fail_msg: >-
+      sshd -T does not show the hardened values. Another file in
+      /etc/ssh/sshd_config.d/ sorts before 10-hardening.conf and wins:
+      check with sudo grep -rin passwordauthentication /etc/ssh/
+    quiet: true
+  # In --check the drop-in is not written yet, so there is nothing to check.
+  when: not ansible_check_mode
