@@ -1,0 +1,13 @@
+---
+# playbooks/lvm-grow-root.yml
+# Grows / to the whole LVM volume group on hosts installed with Ubuntu
+# Server's default layout, which leaves about half the disk unused.
+#
+# Usage (one host at a time):
+#   ansible-playbook playbooks/lvm-grow-root.yml --limit siem-prod --check --diff
+#   ansible-playbook playbooks/lvm-grow-root.yml --limit siem-prod
+- name: Grow the root filesystem
+  hosts: all
+  become: true
+  roles:
+    - lvm_grow_root

@@ -1,0 +1,16 @@
+---
+# Path: ~/ansible-homelab/roles/lvm_grow_root/tasks/main.yml
+# The Ubuntu Server installer's default LVM layout gives / only about half
+# of the volume group. This grows the root logical volume to the whole volume
+# group and resizes its filesystem with it, online (no reboot or unmount).
+#
+# 100%VG (not +100%FREE) keeps it idempotent: once the volume fills the group,
+# later runs change nothing. It assumes / is the only volume in the group,
+# which is the installer's layout.
+- name: Grow the root logical volume to the whole volume group
+  community.general.lvol:
+    vg: "{{ lvm_grow_root_vg }}"
+    lv: "{{ lvm_grow_root_lv }}"
+    size: 100%VG
+    resizefs: true
+    shrink: false
