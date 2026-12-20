@@ -1,0 +1,86 @@
+---
+# Path: ~/ansible-homelab/roles/syslog_relay/tasks/main.yml
+# Wazuh 5.0's manager no longer takes syslog itself: log collection moved to
+# the agent. Wazuh's documented pattern is an rsyslog relay whose agent reads
+# the file. Needs the Wazuh agent on this host (wazuh-agent.yml) first.
+- name: Check the Wazuh agent is installed
+  ansible.builtin.stat:
+    path: /var/ossec/etc/ossec.conf
+  register: syslog_relay_agent_conf
+
+- name: Fail when the Wazuh agent is missing
+  ansible.builtin.assert:
+    that: syslog_relay_agent_conf.stat.exists
+    fail_msg: Install the Wazuh agent on this host first (vendor/wazuh-ansible/wazuh-agent.yml).
+    quiet: true
+
+- name: Install rsyslog
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the relay log folder
+  ansible.builtin.file:
+    path: "{{ syslog_relay_log | dirname }}"
+    state: directory
+    owner: syslog
+    group: adm
+    mode: "0750"
+
+- name: Configure the rsyslog listener
+  ansible.builtin.template:
+    src: 10-syslog-relay.conf.j2
+    dest: /etc/rsyslog.d/10-syslog-relay.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+
+# Checks the whole configuration, as rsyslog will load it, before the restart.
+# Not `validate:` on the template: Ubuntu's AppArmor profile for rsyslogd
+# refuses to read Ansible's temporary copy, so that check always fails.
+- name: Validate the whole rsyslog configuration
+  ansible.builtin.command: rsyslogd -N1
+  changed_when: false
+  # In --check rsyslog may not be installed yet.
+  when: not ansible_check_mode
+
+- name: Rotate the relay log daily, keeping 7 days on disk
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/syslog-relay
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible (roles/syslog_relay). Wazuh keeps the long-term copy.
+      {{ syslog_relay_log }} {
+          daily
+          rotate 7
+          compress
+          delaycompress
+          missingok
+          notifempty
+          postrotate
+              /usr/lib/rsyslog/rsyslog-rotate
+          endscript
+      }
+
+- name: Have the Wazuh agent read the relay log
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    marker: "<!-- {mark} ANSIBLE MANAGED: syslog_relay -->"
+    insertbefore: "</ossec_config>"
+    block: |
+      <localfile>
+        <location>{{ syslog_relay_log }}</location>
+        <log_format>syslog</log_format>
+      </localfile>
+  notify: Restart wazuh-agent
+
+- name: Start rsyslog
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    enabled: true
+    state: started

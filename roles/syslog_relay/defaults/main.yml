@@ -1,0 +1,7 @@
+---
+# Path: ~/ansible-homelab/roles/syslog_relay/defaults/main.yml
+# Devices that can't run a Wazuh agent send syslog here (UDP 514); rsyslog
+# writes it to one file that the local Wazuh agent reads. Only these sender
+# IPs are kept. Set per host (IPs live in SOPS).
+syslog_relay_senders: []
+syslog_relay_log: /var/log/remote/syslog-relay.log
