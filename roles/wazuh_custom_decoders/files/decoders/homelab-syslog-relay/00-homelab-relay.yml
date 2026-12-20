@@ -1,0 +1,17 @@
+# Root of the custom space. The engine sends every event to both the standard
+# and the custom space, so this only takes lines from the syslog relay file
+# and drops the rest (they are left to the standard space).
+name: decoder/homelab-relay/0
+metadata:
+  title: Syslog relay root
+  description: Lines that rsyslog on siem-prod relays for TrueNAS and vCenter; splits the RFC 3164 header.
+  author: homelab
+check: "$wazuh.protocol.location == '/var/log/remote/syslog-relay.log'"
+parse|event.original:
+  - "<event.start/SYSLOG> <_tmp.hostname/alphanumeric/-._> <_tmp.tag/alphanumeric/-._>:<~/ignore/ ><message>"
+normalize:
+  - map:
+      - event.kind: event
+      - host.hostname: $_tmp.hostname
+      - related.hosts: array_append($_tmp.hostname)
+      - process.name: $_tmp.tag

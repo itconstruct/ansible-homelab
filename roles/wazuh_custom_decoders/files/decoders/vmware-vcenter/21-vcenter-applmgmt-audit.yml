@@ -1,0 +1,23 @@
+# vCenter appliance management (VAMI) authorization, e.g.:
+# 2026-12-20T08:50:53.524: INFO Authorization Result: User=user@vsphere.local, priv=ViewConfiguration, authorized=True
+name: decoder/vcenter-applmgmt-audit/0
+metadata:
+  title: vCenter appliance authorization
+  description: Authorization results from the vCenter appliance management service (applmgmt-audit).
+  author: homelab
+parents:
+  - decoder/homelab-relay/0
+check: "$process.name == applmgmt-audit AND contains($message, 'Authorization Result: ')"
+normalize:
+  - map:
+      - event.action: appliance-authorization
+      - event.category: array_append(iam)
+      - event.type: array_append(access)
+      - user.name: "regex_extract($message, 'User=([^,]+),')"
+      - event.reason: "regex_extract($message, 'priv=([^,]+),')"
+  - check: "contains($message, 'authorized=True')"
+    map:
+      - event.outcome: success
+  - check: "contains($message, 'authorized=False')"
+    map:
+      - event.outcome: failure

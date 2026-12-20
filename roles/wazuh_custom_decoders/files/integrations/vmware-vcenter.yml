@@ -1,0 +1,5 @@
+metadata:
+  title: vmware-vcenter
+  author: homelab
+  description: vCenter session and authorization events received through the syslog relay.
+category: access-management

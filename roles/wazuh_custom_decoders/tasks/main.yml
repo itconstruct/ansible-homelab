@@ -1,0 +1,156 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_custom_decoders/tasks/main.yml
+# Loads files/integrations/*.yml and files/decoders/<integration>/*.yml into
+# the Wazuh 5.0 content manager: draft space -> test space (-> custom space
+# with wazuh_custom_decoders_promote_to_custom). Creates what is missing and
+# updates decoders that differ. Removing a file does not delete the decoder:
+# delete it in the dashboard (Ruleset management, draft space) and run again.
+- name: Read the indexer admin password
+  ansible.builtin.slurp:
+    src: /etc/wazuh-indexer/export/credentials.env
+  register: wazuh_custom_decoders_env
+  no_log: true
+
+- name: Set the content manager connection
+  ansible.builtin.set_fact:
+    wazuh_custom_decoders_password: >-
+      {{ wazuh_custom_decoders_env.content | b64decode
+         | regex_search('^WAZUH_INDEXER_ADMIN_PASSWORD=(.*)$', '\1', multiline=True) | first }}
+    wazuh_custom_decoders_cm: "{{ wazuh_custom_decoders_indexer_url }}/_plugins/_content_manager"
+  no_log: true
+
+- name: Find the integrations in the draft space
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_indexer_url }}/wazuh-threatintel-integrations-a/_search"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      size: 200
+      query: {term: {space.name: draft}}
+  register: wazuh_custom_decoders_found_integrations
+
+- name: Create missing integrations
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_cm }}/integrations"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      resource: "{{ lookup('ansible.builtin.file', item) | from_yaml }}"
+    status_code: 201
+  loop: "{{ lookup('ansible.builtin.fileglob', role_path ~ '/files/integrations/*.yml', wantlist=True) | sort }}"
+  when: >-
+    (item | basename | splitext | first) not in
+    (wazuh_custom_decoders_found_integrations.json.hits.hits | map(attribute='_source.document.metadata.title'))
+  changed_when: true
+
+- name: Map integration titles to ids
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_indexer_url }}/wazuh-threatintel-integrations-a/_search"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      size: 200
+      query: {term: {space.name: draft}}
+  register: wazuh_custom_decoders_integrations
+
+- name: List the decoder files
+  ansible.builtin.find:
+    paths: "{{ role_path }}/files/decoders"
+    patterns: "*.yml"
+    recurse: true
+  delegate_to: localhost
+  become: false
+  register: wazuh_custom_decoders_files
+
+- name: Load the decoders, the root integration's first
+  ansible.builtin.include_tasks: decoder.yml
+  vars:
+    wazuh_custom_decoders_paths: "{{ wazuh_custom_decoders_files.files | map(attribute='path') | sort }}"
+    wazuh_custom_decoders_root_files: >-
+      {{ wazuh_custom_decoders_paths | select('search', '/' ~ wazuh_custom_decoders_root_integration ~ '/') }}
+  loop: "{{ wazuh_custom_decoders_root_files + (wazuh_custom_decoders_paths | difference(wazuh_custom_decoders_root_files) | sort) }}"
+  loop_control:
+    loop_var: wazuh_custom_decoders_file
+
+- name: Find the draft policy
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_indexer_url }}/wazuh-threatintel-policies-a/_search"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      query: {term: {space.name: draft}}
+  register: wazuh_custom_decoders_policy
+
+- name: Find the root decoder
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_indexer_url }}/wazuh-threatintel-decoders-a/_search"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      query:
+        bool:
+          filter:
+            - {term: {space.name: draft}}
+            - {term: {document.name: "{{ wazuh_custom_decoders_root }}"}}
+  register: wazuh_custom_decoders_root_doc
+
+# Draft policy updates must carry the metadata and the three flags.
+- name: Set the root decoder of the draft policy
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_cm }}/policy/draft"
+    method: PUT
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      resource:
+        metadata: "{{ wazuh_custom_decoders_policy_metadata }}"
+        root_decoder: "{{ wazuh_custom_decoders_root_id }}"
+        enabled: true
+        index_unclassified_events: false
+        index_discarded_events: false
+  vars:
+    wazuh_custom_decoders_root_id: "{{ wazuh_custom_decoders_root_doc.json.hits.hits[0]._id }}"
+    wazuh_custom_decoders_policy_metadata:
+      title: Custom space
+      author: homelab
+      description: Decoders for devices that log through the siem-prod syslog relay (TrueNAS, vCenter).
+      documentation: https://github.com/itconstruct/ansible-homelab/tree/main/roles/wazuh_custom_decoders
+      references: []
+  when: >-
+    wazuh_custom_decoders_policy.json.hits.hits[0]._source.document.root_decoder
+    != wazuh_custom_decoders_root_id
+  changed_when: true
+
+- name: Promote draft -> test
+  ansible.builtin.include_tasks: promote.yml
+  vars:
+    wazuh_custom_decoders_space: draft
+
+- name: Promote test -> custom
+  ansible.builtin.include_tasks: promote.yml
+  vars:
+    wazuh_custom_decoders_space: test
+  when: wazuh_custom_decoders_promote_to_custom | bool

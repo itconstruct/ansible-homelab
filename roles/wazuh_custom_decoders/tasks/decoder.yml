@@ -1,0 +1,52 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_custom_decoders/tasks/decoder.yml
+# One decoder file: create it in the draft space under the integration named
+# by its directory, or update it when the stored copy differs.
+- name: "Find {{ wazuh_custom_decoders_file | basename }} in the draft space"
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_indexer_url }}/wazuh-threatintel-decoders-a/_search"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      query:
+        bool:
+          filter:
+            - {term: {space.name: draft}}
+            - {term: {document.name: "{{ wazuh_custom_decoders_resource.name }}"}}
+  vars:
+    wazuh_custom_decoders_resource: "{{ lookup('ansible.builtin.file', wazuh_custom_decoders_file) | from_yaml }}"
+  register: wazuh_custom_decoders_found
+
+- name: "Create or update {{ wazuh_custom_decoders_file | basename }}"
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_cm }}/decoders{{ '/' ~ wazuh_custom_decoders_stored._id if wazuh_custom_decoders_stored else '' }}"
+    method: "{{ 'PUT' if wazuh_custom_decoders_stored else 'POST' }}"
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body: >-
+      {{ {'resource': wazuh_custom_decoders_resource}
+         | combine({} if wazuh_custom_decoders_stored else {'integration': wazuh_custom_decoders_integration_id}) }}
+    status_code: [200, 201]
+  vars:
+    wazuh_custom_decoders_resource: "{{ lookup('ansible.builtin.file', wazuh_custom_decoders_file) | from_yaml }}"
+    wazuh_custom_decoders_stored: "{{ wazuh_custom_decoders_found.json.hits.hits | first | default(none) }}"
+    wazuh_custom_decoders_integration_id: >-
+      {{ (wazuh_custom_decoders_integrations.json.hits.hits
+          | selectattr('_source.document.metadata.title', 'equalto', wazuh_custom_decoders_file | dirname | basename)
+          | first)._id }}
+    # Fields the file sets, as stored (the server adds id, dates and defaults).
+    wazuh_custom_decoders_current: >-
+      {{ dict(wazuh_custom_decoders_resource.keys() | zip(wazuh_custom_decoders_resource.keys()
+         | map('extract', wazuh_custom_decoders_stored._source.document | default({}))))
+         | combine({'metadata': dict(wazuh_custom_decoders_resource.metadata.keys()
+         | zip(wazuh_custom_decoders_resource.metadata.keys()
+         | map('extract', wazuh_custom_decoders_stored._source.document.metadata | default({}))))}) }}
+  when: not wazuh_custom_decoders_stored or wazuh_custom_decoders_current != wazuh_custom_decoders_resource
+  changed_when: true

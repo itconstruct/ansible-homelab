@@ -1,0 +1,27 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_custom_decoders/tasks/promote.yml
+# Promotes whatever the preview lists from wazuh_custom_decoders_space to the
+# next space (draft -> test -> custom).
+- name: "Preview the promotion from {{ wazuh_custom_decoders_space }}"
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_cm }}/promote?space={{ wazuh_custom_decoders_space }}"
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+  register: wazuh_custom_decoders_preview
+
+- name: "Promote from {{ wazuh_custom_decoders_space }}"
+  ansible.builtin.uri:
+    url: "{{ wazuh_custom_decoders_cm }}/promote"
+    method: POST
+    url_username: admin
+    url_password: "{{ wazuh_custom_decoders_password }}"
+    force_basic_auth: true
+    ca_path: /etc/wazuh-indexer/certs/root-ca.pem
+    body_format: json
+    body:
+      space: "{{ wazuh_custom_decoders_space }}"
+      changes: "{{ wazuh_custom_decoders_preview.json.changes }}"
+  when: wazuh_custom_decoders_preview.json.changes.values() | flatten | length > 0
+  changed_when: true

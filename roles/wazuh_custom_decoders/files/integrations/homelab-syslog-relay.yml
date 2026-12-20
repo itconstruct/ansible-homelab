@@ -1,0 +1,7 @@
+# Holds the custom space's root decoder. Lines it can't pass to a child stay
+# in this category and are not indexed (index_unclassified_events off).
+metadata:
+  title: homelab-syslog-relay
+  author: homelab
+  description: Root of the custom space. Lines from the siem-prod syslog relay file, syslog header split.
+category: unclassified
