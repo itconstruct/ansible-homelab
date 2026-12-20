@@ -1,0 +1,5 @@
+---
+# Path: ~/ansible-homelab/roles/lvm_grow_root/defaults/main.yml
+# Names the Ubuntu Server installer gives its LVM layout.
+lvm_grow_root_vg: ubuntu-vg
+lvm_grow_root_lv: ubuntu-lv
