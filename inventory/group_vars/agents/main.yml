@@ -1,0 +1,4 @@
+# Address the agents enrol with and report to. wazuh-agent.yml would otherwise
+# use the manager's ansible_host, "siem-prod", an SSH alias the agents can't
+# resolve. siem-prod's certificates list this IP (private_ip).
+wazuh_enrollment_token_address: "{{ siem_prod_ip }}"
