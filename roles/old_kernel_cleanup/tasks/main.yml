@@ -1,0 +1,31 @@
+---
+# Path: ~/ansible-homelab/roles/old_kernel_cleanup/tasks/main.yml
+# Removes the packages of kernels older than the running one (image, modules,
+# headers, tools, ...). Ubuntu's apt autoremove keeps the previous kernel as a
+# fallback, and Wazuh reports every unfixed kernel CVE once per installed
+# kernel, so an idle old kernel doubles the kernel findings. Newer kernels
+# (installed, waiting for a reboot) are kept.
+- name: List the installed kernel packages
+  ansible.builtin.command:
+    argv: [dpkg-query, -W, -f, "${Package} ${db:Status-Abbrev}\n", "linux-*"]
+  register: old_kernel_cleanup_packages
+  changed_when: false
+  check_mode: false
+
+- name: Remove the packages of older kernels
+  ansible.builtin.apt:
+    name: "{{ old_kernel_cleanup_old }}"
+    state: absent
+    purge: true
+  vars:
+    old_kernel_cleanup_abi: '[0-9]+[.][0-9]+[.][0-9]+-[0-9]+'
+    old_kernel_cleanup_running: "{{ ansible_facts.kernel | regex_search(old_kernel_cleanup_abi) }}"
+    # Installed (ii) packages whose name carries a kernel ABI, e.g. linux-image-7.0.0-44-generic.
+    old_kernel_cleanup_versioned: >-
+      {{ old_kernel_cleanup_packages.stdout_lines | map('split') | selectattr('1', 'equalto', 'ii')
+         | map('first') | select('search', old_kernel_cleanup_abi) | list }}
+    old_kernel_cleanup_old: >-
+      {{ old_kernel_cleanup_versioned
+         | zip(old_kernel_cleanup_versioned | map('regex_search', old_kernel_cleanup_abi))
+         | selectattr('1', 'version', old_kernel_cleanup_running, 'lt') | map('first') | list }}
+  when: old_kernel_cleanup_old | length > 0

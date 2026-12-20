@@ -1,0 +1,10 @@
+---
+# playbooks/old-kernels.yml
+# Removes kernels older than the running one on the Linux hosts.
+#   ansible-playbook playbooks/old-kernels.yml --check --diff
+#   ansible-playbook playbooks/old-kernels.yml
+- name: Old kernel cleanup
+  hosts: devops:aio
+  become: true
+  roles:
+    - old_kernel_cleanup
