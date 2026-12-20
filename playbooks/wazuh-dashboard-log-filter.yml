@@ -1,0 +1,11 @@
+---
+# playbooks/wazuh-dashboard-log-filter.yml
+# Stops the Wazuh agent on the dashboard host sending the dashboard's own
+# HTTP access lines back to Wazuh.
+#   ansible-playbook playbooks/wazuh-dashboard-log-filter.yml --check --diff
+#   ansible-playbook playbooks/wazuh-dashboard-log-filter.yml
+- name: Wazuh dashboard log filter
+  hosts: aio
+  become: true
+  roles:
+    - wazuh_dashboard_log_filter

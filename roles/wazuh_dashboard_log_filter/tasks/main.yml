@@ -1,0 +1,22 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_dashboard_log_filter/tasks/main.yml
+# The dashboard logs every HTTP request it serves to journald as a
+# {"type":"response",...} line; the local Wazuh agent sends those to the
+# manager, so each search fills the SIEM with its own UI traffic (~1 in 5
+# journald lines on siem-prod). The 5.0 agent ignores <ignore> for journald,
+# so this uses a journald <filter>: the agent merges every journald block into
+# one reader and keeps only entries that match the filter, here every entry
+# whose MESSAGE does not start with the response JSON. Entries without a
+# MESSAGE field are kept (ignore_if_missing).
+- name: Stop the Wazuh agent sending the dashboard's access log lines
+  ansible.builtin.blockinfile:
+    path: /var/ossec/etc/ossec.conf
+    marker: "<!-- {mark} ANSIBLE MANAGED: wazuh_dashboard_log_filter -->"
+    insertbefore: "</ossec_config>"
+    block: |
+      <localfile>
+        <location>journald</location>
+        <log_format>journald</log_format>
+        <filter field="MESSAGE" ignore_if_missing="yes">^(?!\{"type":"response")</filter>
+      </localfile>
+  notify: Restart wazuh-agent
