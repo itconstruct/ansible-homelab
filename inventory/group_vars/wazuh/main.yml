@@ -1,4 +1,11 @@
 # Wazuh's official playbooks (github.com/wazuh/wazuh-ansible), fetched at this
 # tag by playbooks/wazuh-fetch.yml. The tag sets the Wazuh version installed.
+#
+# Known upstream issue (v5.0.0): the wazuh-indexer role reads top-level facts
+# (ansible_memtotal_mb for the heap size), so ansible-core prints an
+# INJECT_FACTS_AS_VARS deprecation warning. Harmless today; ansible-core 2.24
+# stops injecting those facts and the role will fail. Before upgrading
+# ansible-core to 2.24, check github.com/wazuh/wazuh-ansible/issues/892 and
+# that the pinned tag no longer uses ansible_* facts.
 # renovate: datasource=github-tags depName=wazuh-ansible packageName=wazuh/wazuh-ansible extractVersion=^v(?<version>.*)$
 wazuh_ansible_version: "5.0.0"
