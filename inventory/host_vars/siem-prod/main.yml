@@ -1,0 +1,5 @@
+# Devices allowed to send syslog to the relay (roles/syslog_relay).
+# The IPs live in group_vars/all/ansibleenv.sops.yaml.
+syslog_relay_senders:
+  - "{{ truenas_ip }}"
+  - "{{ vcenter_ip }}"

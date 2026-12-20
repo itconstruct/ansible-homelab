@@ -1,0 +1,19 @@
+# Managed by Ansible (roles/syslog_relay). Local edits are overwritten.
+# Receives syslog on UDP 514 and writes it in the RFC 3164 layout Wazuh's
+# decoders expect ("<date> <host> <program>: <message>"), also for senders
+# that use RFC 5424 (vCenter), so every line has the "program:" tag.
+module(load="imudp")
+input(type="imudp" port="514" ruleset="syslog_relay")
+
+template(name="SyslogRelay3164" type="string"
+         string="%timereported:::date-rfc3164% %hostname% %programname%:%msg:::sp-if-no-1st-sp%%msg:::drop-last-lf%\n")
+
+ruleset(name="syslog_relay") {
+{% for ip in syslog_relay_senders %}
+  if $fromhost-ip == "{{ ip }}" then {
+    action(type="omfile" file="{{ syslog_relay_log }}" template="SyslogRelay3164")
+    stop
+  }
+{% endfor %}
+  stop
+}

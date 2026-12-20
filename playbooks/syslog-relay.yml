@@ -1,0 +1,12 @@
+---
+# playbooks/syslog-relay.yml
+# rsyslog relay on siem-prod for devices that can't run a Wazuh agent
+# (TrueNAS, vCenter). Point each device at siem-prod's IP, UDP 514, RFC 3164.
+# Order: wazuh-agent.yml --limit siem-prod first, then this.
+#   ansible-playbook playbooks/syslog-relay.yml --check --diff
+#   ansible-playbook playbooks/syslog-relay.yml
+- name: Syslog relay
+  hosts: syslog_relay
+  become: true
+  roles:
+    - syslog_relay
