@@ -1,0 +1,6 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_dashboard_log_filter/handlers/main.yml
+- name: Restart wazuh-agent
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    state: restarted
