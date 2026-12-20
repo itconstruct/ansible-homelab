@@ -36,8 +36,16 @@
     owner: root
     group: root
     mode: "0644"
-    validate: rsyslogd -N1 -f %s
   notify: Restart rsyslog
+
+# Checks the whole configuration, as rsyslog will load it, before the restart.
+# Not `validate:` on the template: Ubuntu's AppArmor profile for rsyslogd
+# refuses to read Ansible's temporary copy, so that check always fails.
+- name: Validate the whole rsyslog configuration
+  ansible.builtin.command: rsyslogd -N1
+  changed_when: false
+  # In --check rsyslog may not be installed yet.
+  when: not ansible_check_mode
 
 - name: Rotate the relay log daily, keeping 7 days on disk
   ansible.builtin.copy:
