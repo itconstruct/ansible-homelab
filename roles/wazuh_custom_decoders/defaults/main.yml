@@ -1,0 +1,11 @@
+---
+# Path: ~/ansible-homelab/roles/wazuh_custom_decoders/defaults/main.yml
+# Content manager API of the Wazuh indexer (it listens on the host IP only).
+wazuh_custom_decoders_indexer_url: "https://{{ private_ip }}:9200"
+# Root decoder of the custom space and the integration (files/decoders/<dir>)
+# that holds it; its decoders load first.
+wazuh_custom_decoders_root: decoder/homelab-relay/0
+wazuh_custom_decoders_root_integration: homelab-syslog-relay
+# The role loads the decoders into the draft space and promotes them to the
+# test space. Set true to also promote test -> custom (live events).
+wazuh_custom_decoders_promote_to_custom: false

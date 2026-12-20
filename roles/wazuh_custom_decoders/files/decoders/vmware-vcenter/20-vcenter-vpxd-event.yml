@@ -1,0 +1,35 @@
+# vCenter vpxd events, e.g.:
+# Event [2596250] [1-1] [<time>] [vim.event.UserLoginSessionEvent] [info] [DOMAIN\user] [] [2596250] [User DOMAIN\user@192.0.2.10 logged in as <agent>]
+name: decoder/vcenter-vpxd-event/0
+metadata:
+  title: vCenter vpxd event
+  description: vCenter events (vim.event.*) logged by vpxd; session login, logout and failed login.
+  author: homelab
+parents:
+  - decoder/homelab-relay/0
+check: "$process.name == vpxd AND starts_with($message, 'Event [')"
+normalize:
+  - map:
+      - event.action: "regex_extract($message, '^Event [[][0-9]+[]] [[][^]]*[]] [[][^]]*[]] [[]([^]]+)[]]')"
+      - _tmp.user: "regex_extract($message, '^Event (?:[[][^]]*[]] ){5}[[]([^]]+)[]]')"
+      - source.ip: "regex_extract($message, '@([0-9a-fA-F.:]+) ')"
+  - check:
+      - _tmp.user: exists()
+    map:
+      - user.domain: "regex_extract($_tmp.user, '^([A-Za-z0-9.-]+).')"
+      - user.name: "regex_extract($_tmp.user, '^[A-Za-z0-9.-]+.(.+)$')"
+  - check: "$event.action == vim.event.UserLoginSessionEvent"
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: success
+  - check: "$event.action == vim.event.UserLogoutSessionEvent"
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(end)
+      - event.outcome: success
+  - check: "$event.action == vim.event.BadUsernameSessionEvent"
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+      - event.outcome: failure

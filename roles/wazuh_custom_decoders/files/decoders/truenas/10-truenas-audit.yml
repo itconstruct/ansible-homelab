@@ -1,0 +1,42 @@
+# TrueNAS SCALE audit log (TNAUDIT_SMB, TNAUDIT_MIDDLEWARE, TNAUDIT_SYSTEM):
+# "@cee:" followed by a JSON object with the event under "TNAUDIT".
+name: decoder/truenas-audit/0
+metadata:
+  title: TrueNAS audit
+  description: SMB, middleware (UI/API) and system audit events from TrueNAS SCALE.
+  author: homelab
+parents:
+  - decoder/homelab-relay/0
+check: "starts_with($process.name, 'TNAUDIT_')"
+parse|message:
+  - "@cee:<_tmp.cee/json>"
+normalize:
+  - map:
+      - event.id: $_tmp.cee.TNAUDIT.aid
+      - event.provider: $_tmp.cee.TNAUDIT.svc
+      - event.action: lowercase($_tmp.cee.TNAUDIT.event)
+      - user.name: $_tmp.cee.TNAUDIT.user
+      - source.ip: $_tmp.cee.TNAUDIT.addr
+  - check: "$_tmp.cee.TNAUDIT.success == true"
+    map:
+      - event.outcome: success
+  - check: "$_tmp.cee.TNAUDIT.success == false"
+    map:
+      - event.outcome: failure
+  - check: "$event.action == authentication OR $event.action == login"
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(start)
+  - check: "$event.action == logout"
+    map:
+      - event.category: array_append(authentication)
+      - event.type: array_append(end)
+  - check: "$event.action == method_call"
+    map:
+      - event.category: array_append(configuration)
+      - event.type: array_append(change)
+      - _tmp.data: parse_json($_tmp.cee.TNAUDIT.event_data)
+  - check:
+      - _tmp.data.method: exists()
+    map:
+      - event.reason: $_tmp.data.method

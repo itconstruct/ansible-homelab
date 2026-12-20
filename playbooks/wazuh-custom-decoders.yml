@@ -1,0 +1,12 @@
+---
+# playbooks/wazuh-custom-decoders.yml
+# Loads roles/wazuh_custom_decoders into the Wazuh content manager and
+# promotes them draft -> test. Check them with logtest (README in the role),
+# then promote to custom:
+#   ansible-playbook playbooks/wazuh-custom-decoders.yml
+#   ansible-playbook playbooks/wazuh-custom-decoders.yml -e wazuh_custom_decoders_promote_to_custom=true
+- name: Wazuh custom decoders
+  hosts: aio
+  become: true
+  roles:
+    - wazuh_custom_decoders

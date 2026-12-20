@@ -1,0 +1,5 @@
+metadata:
+  title: truenas
+  author: homelab
+  description: TrueNAS SCALE audit events (TNAUDIT_* @cee JSON) received through the syslog relay.
+category: access-management
