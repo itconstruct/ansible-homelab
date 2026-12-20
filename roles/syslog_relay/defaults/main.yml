@@ -5,3 +5,5 @@
 # IPs are kept. Set per host (IPs live in SOPS).
 syslog_relay_senders: []
 syslog_relay_log: /var/log/remote/syslog-relay.log
+# Drop debug-level lines before they are written (vCenter sends many).
+syslog_relay_drop_debug: true
