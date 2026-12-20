@@ -67,6 +67,19 @@
           endscript
       }
 
+# The agent only opens files that exist when it starts: without this, its
+# restart below can come before rsyslog writes the first line, and it never
+# reads the file. preserve keeps later runs from reporting a change.
+- name: Create the relay log before the agent is pointed at it
+  ansible.builtin.file:
+    path: "{{ syslog_relay_log }}"
+    state: touch
+    owner: syslog
+    group: adm
+    mode: "0640"
+    access_time: preserve
+    modification_time: preserve
+
 - name: Have the Wazuh agent read the relay log
   ansible.builtin.blockinfile:
     path: /var/ossec/etc/ossec.conf
