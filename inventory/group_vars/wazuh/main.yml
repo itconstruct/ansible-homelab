@@ -1,0 +1,4 @@
+# Wazuh's official playbooks (github.com/wazuh/wazuh-ansible), fetched at this
+# tag by playbooks/wazuh-fetch.yml. The tag sets the Wazuh version installed.
+# renovate: datasource=github-tags depName=wazuh-ansible packageName=wazuh/wazuh-ansible extractVersion=^v(?<version>.*)$
+wazuh_ansible_version: "5.0.0"

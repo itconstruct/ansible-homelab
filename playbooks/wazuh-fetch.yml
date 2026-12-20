@@ -1,0 +1,35 @@
+---
+# playbooks/wazuh-fetch.yml
+# Fetches Wazuh's official playbooks at the tag pinned in
+# inventory/group_vars/wazuh/main.yml (wazuh_ansible_version), then installs
+# their collections. Their roles expect to run from their own folder, so they
+# are cloned to vendor/wazuh-ansible (gitignored) and run from there.
+#
+# Usage, from the repo root on the control node:
+#   ansible-playbook playbooks/wazuh-fetch.yml
+#   ansible-playbook vendor/wazuh-ansible/wazuh-aio.yml
+#
+# The second playbook writes the generated passwords and config to
+# vendor/wazuh-ansible/deployment-credentials and deployment-config-files.
+# Do not delete vendor/ on the control node after the first install.
+- name: Fetch the pinned wazuh-ansible release
+  hosts: aio
+  gather_facts: false
+  tasks:
+    - name: Clone wazuh-ansible at the pinned tag
+      ansible.builtin.git:
+        repo: https://github.com/wazuh/wazuh-ansible.git
+        dest: "{{ playbook_dir }}/../vendor/wazuh-ansible"
+        version: "v{{ wazuh_ansible_version }}"
+        depth: 1
+      delegate_to: localhost
+      run_once: true
+
+    - name: Install the collections wazuh-ansible needs
+      ansible.builtin.command:
+        cmd: ansible-galaxy collection install -r requirements.yml
+        chdir: "{{ playbook_dir }}/../vendor/wazuh-ansible"
+      register: wazuh_collections
+      changed_when: "'was installed successfully' in wazuh_collections.stdout"
+      delegate_to: localhost
+      run_once: true
