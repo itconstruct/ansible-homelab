@@ -1,0 +1,24 @@
+---
+# devops-alpha is only used for cluster upgrades, so its tools follow the latest
+# stable release instead of a pin. Each run looks the versions up, so update the
+# tools before an upgrade with:
+#   ansible-playbook playbooks/k8s-tooling.yml playbooks/helm-tooling.yml playbooks/precommit-tooling.yml --limit devops-alpha
+#
+# ClusterTool is not covered: each deployment uses an exact, verified version.
+latest_release: "{{ inventory_dir }}/../scripts/latest-release.sh"
+
+kubectl_version: "{{ lookup('pipe', latest_release ~ ' kubernetes/kubernetes') }}"
+kubernetes_apt_channel: "v{{ kubectl_version | regex_search('^[0-9]+[.][0-9]+') }}"
+talosctl_version: "{{ lookup('pipe', latest_release ~ ' siderolabs/talos') }}"
+flux_version: "{{ lookup('pipe', latest_release ~ ' fluxcd/flux2') }}"
+
+# These two override the pins in group_vars/devops/helm.yml.
+helm_version: "{{ lookup('pipe', latest_release ~ ' helm/helm') }}"
+helm_diff_version: "{{ lookup('pipe', latest_release ~ ' databus23/helm-diff') }}"
+
+gh_state: latest
+precommit_state: latest
+
+# Global git identity (precommit_tooling), as on devops-test.
+git_user_name: itconstruct
+git_user_email: 555142+itconstruct@users.noreply.github.com

@@ -12,6 +12,8 @@
 # group_vars/all - devops-test and devops-prod manage DIFFERENT clusters
 # (test-cluster vs cluster) which will legitimately run different versions.
 # See host_vars/devops-test/main.yml for the working example.
+# The exception is devops-alpha, which is only used for upgrades: its
+# host_vars look up the latest stable release on every run.
 
 kubernetes_apt_channel: ""           # e.g. "v1.36"  - REQUIRED per-host, no safe default
 kubectl_version: ""                  # e.g. "1.36.2" (bare semver - apt packaging suffix resolved at runtime)
