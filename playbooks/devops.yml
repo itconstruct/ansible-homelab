@@ -1,0 +1,20 @@
+---
+# playbooks/devops.yml
+# Updates the tools on every devops host:
+#   ansible-playbook playbooks/devops.yml
+#
+# Hosts run one at a time in inventory order (test, prod, alpha), and a failure
+# stops the run before the next host. devops-alpha is last because it is usually
+# powered off, and is then only reported as unreachable.
+#
+# Versions come from inventory, per host where they must match a cluster.
+- name: Update the devops hosts' tools
+  hosts: devops
+  serial: 1
+  roles:
+    # Only this role needs root throughout. The others install per-user tools
+    # and escalate where they need to.
+    - role: k8s_tooling
+      become: true
+    - helm_tooling
+    - precommit_tooling

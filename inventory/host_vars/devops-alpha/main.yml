@@ -2,7 +2,7 @@
 # devops-alpha is only used for cluster upgrades, so its tools follow the latest
 # stable release instead of a pin. Each run looks the versions up, so update the
 # tools before an upgrade with:
-#   ansible-playbook playbooks/k8s-tooling.yml playbooks/helm-tooling.yml playbooks/precommit-tooling.yml --limit devops-alpha
+#   ansible-playbook playbooks/devops.yml --limit devops-alpha
 #
 # ClusterTool is not covered: each deployment uses an exact, verified version.
 latest_release: "{{ inventory_dir }}/../scripts/latest-release.sh"
