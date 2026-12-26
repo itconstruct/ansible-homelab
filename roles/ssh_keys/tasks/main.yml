@@ -1,0 +1,10 @@
+---
+# Adds public keys to the connecting user's authorized_keys. Keys already there,
+# such as the ansible_automation key the control node logs in with, are kept.
+- name: Authorise the SSH keys for the connecting user
+  ansible.posix.authorized_key:
+    user: "{{ ansible_facts['user_id'] }}"
+    key: "{{ item }}"
+  loop: "{{ ssh_keys_authorized }}"
+  loop_control:
+    label: "{{ item.split()[2:] | join(' ') }}"

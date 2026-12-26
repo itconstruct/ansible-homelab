@@ -8,3 +8,6 @@ talosctl_version: "1.13.14"
 
 # renovate: datasource=github-releases depName=flux packageName=fluxcd/flux2 extractVersion=^v(?<version>.*)$
 flux_version: "2.10.2"
+
+# The laptop logs in here with a separate key, added by hand (ssh_keys).
+ssh_keys_authorized: []
