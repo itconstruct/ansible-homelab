@@ -1,0 +1,4 @@
+---
+# Keys that can log in to the devops hosts (ssh_keys).
+ssh_keys_authorized:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICfSlS8UqwSQ/1zpnIFt5ySkckovea8pbyJiOZMBmX/5 ace-test-devops
