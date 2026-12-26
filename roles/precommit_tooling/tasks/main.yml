@@ -67,6 +67,19 @@
   become: true
   when: gh_install | bool
 
+# Ubuntu Pro's esm-apps source has priority 510, above the default 500, and
+# carries an older gh.
+- name: Prefer GitHub's apt repository for gh
+  ansible.builtin.copy:
+    content: |
+      Package: gh
+      Pin: origin cli.github.com
+      Pin-Priority: 600
+    dest: /etc/apt/preferences.d/github-cli
+    mode: "0644"
+  become: true
+  when: gh_install | bool
+
 - name: Install GitHub CLI
   ansible.builtin.apt:
     name: gh

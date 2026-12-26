@@ -116,7 +116,7 @@
     helm_diff_present: "{{ helm_plugins.stdout_lines | default([]) | select('match', '^diff\\s') | list | length > 0 }}"
     helm_diff_current: >-
       {{ helm_plugins.stdout_lines | default([])
-         | select('match', '^diff\\s+' ~ (helm_diff_version | regex_escape) ~ '(\\s|$)') | list | length > 0 }}
+         | select('match', '^diff\s+' ~ (helm_diff_version | regex_escape) ~ '(\s|$)') | list | length > 0 }}
   when: not ansible_check_mode
 
 - name: Install or update helm-diff
