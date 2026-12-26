@@ -1,0 +1,13 @@
+---
+# Command-line basics that a minimized Ubuntu Server install leaves out. The
+# Talos deployment guide uses vimdiff, ping and dig on the control host.
+- name: Install the basic command-line tools
+  ansible.builtin.apt:
+    name:
+      - bind9-dnsutils
+      - iputils-ping
+      - less
+      - vim
+    update_cache: true
+    cache_valid_time: 3600
+  become: true

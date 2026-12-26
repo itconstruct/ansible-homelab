@@ -13,6 +13,7 @@
   serial: 1
   roles:
     - ssh_keys
+    - base_tooling
     # Only this role needs root throughout. The others install per-user tools
     # and escalate where they need to.
     - role: k8s_tooling
