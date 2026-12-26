@@ -57,6 +57,13 @@
     name: kubectl
     selection: hold
 
+# /usr/local/bin comes before /usr/bin in PATH, so a hand-installed copy would
+# keep running instead of the apt one.
+- name: Remove a hand-installed kubectl that hides the apt one
+  ansible.builtin.file:
+    path: /usr/local/bin/kubectl
+    state: absent
+
 # --- talosctl (documented apt exception - no upstream apt repo exists) ------
 
 - name: Check current talosctl version, if installed

@@ -1,8 +1,7 @@
 ---
 # playbooks/k8s-tooling.yml
 # Run with: ansible-playbook playbooks/k8s-tooling.yml --limit devops-test
-# Do NOT run against devops-prod until it's rebuilt/reconciled (see Open Items
-# in ansible-bootstrap.md and secrets-sops-age.md).
+# Validate on devops-test first, then roll to devops-prod with --limit devops-prod.
 
 - name: Install Kubernetes/Talos tooling on devops hosts
   hosts: devops
