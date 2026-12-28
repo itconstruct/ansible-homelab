@@ -4,7 +4,7 @@ kubernetes_apt_channel: "v1.36"
 kubectl_version: "1.36.8"
 
 # renovate: datasource=github-releases depName=talosctl packageName=siderolabs/talos extractVersion=^v(?<version>.*)$
-talosctl_version: "1.13.14"
+talosctl_version: "1.15.0"
 
 # renovate: datasource=github-releases depName=flux packageName=fluxcd/flux2 extractVersion=^v(?<version>.*)$
 flux_version: "2.10.2"
