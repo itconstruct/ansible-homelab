@@ -1,13 +1,13 @@
-kubernetes_apt_channel: "v1.36"
+kubernetes_apt_channel: "v1.38"
 
 # renovate: datasource=github-releases depName=kubernetes packageName=kubernetes/kubernetes extractVersion=^v(?<version>.*)$
-kubectl_version: "1.36.2"
+kubectl_version: "1.38.0"
 
 # renovate: datasource=github-releases depName=talosctl packageName=siderolabs/talos extractVersion=^v(?<version>.*)$
-talosctl_version: "1.13.5"
+talosctl_version: "1.15.0"
 
 # renovate: datasource=github-releases depName=flux packageName=fluxcd/flux2 extractVersion=^v(?<version>.*)$
-flux_version: "2.9.3"
+flux_version: "2.10.2"
 
 # Global git identity (precommit_tooling). GitHub's noreply address keeps
 # personal email out of this public repo.
